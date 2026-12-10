@@ -78,7 +78,17 @@ def hook(state):
 MASCOT_COLOR = "#d97757"
 UNIT = 1.5  # px per mascot pixel; the 14x9 grid fills ~14px of a 16px-tall panel icon
 # Poses per state, cycled by the tray: the mascot walks while working and waves when it needs you.
-FRAMES = {"none": ["idle"], "idle": ["idle"], "done": ["idle"], "working": ["walk-a", "walk-b"], "attention": ["wave", "idle"]}
+# Still states alternate two identical copies ("idle", "still") so the icon keeps being re-sent:
+# the AppIndicator extension drops a wide icon whose load exceeds 1s and then ignores further
+# requests for that same file, which would leave the panel showing the previous state.
+FRAMES = {
+    "none": ["idle", "still"],
+    "idle": ["idle", "still"],
+    "done": ["idle", "still"],
+    "working": ["walk-a", "walk-b"],
+    "attention": ["wave", "idle"],
+}
+STILL_EVERY = 4  # animation ticks between re-sends of a still icon (~1.8s)
 
 
 def mascot_rects(pose):
@@ -114,10 +124,16 @@ def write_icons():
                 f'<rect x="{x * UNIT}" y="{y * UNIT}" width="{w * UNIT}" height="{h * UNIT}" fill="{c}"/>'
                 for x, y, w, h, c in mascot_rects(pose)
             )
-            icon_path(state, pose).write_text(
+            svg = (
                 '<svg xmlns="http://www.w3.org/2000/svg" width="35" height="16" viewBox="0 0 35 16">'
                 f'<g transform="translate(0 1.25)" shape-rendering="crispEdges"{dim}>{pixels}</g>{dot}</svg>'
             )
+            # Replace atomically: the panel may read an icon while a restarting tray rewrites it.
+            path = icon_path(state, pose)
+            if not path.exists() or path.read_text() != svg:
+                tmp = path.with_suffix(".tmp")
+                tmp.write_text(svg)
+                tmp.replace(path)
 
 
 def load_sessions():
@@ -180,9 +196,14 @@ def run_tray():
         poses = FRAMES[sl["state"]]
         sl["indicator"].set_icon_full(str(icon_path(sl["state"], poses[sl["frame"] % len(poses)])), LABELS.get(sl["state"], "no sessions"))
 
+    ticks = {"n": 0}
+
     def animate():
+        ticks["n"] += 1
         for sl in slots:
-            if sl["state"] and len(FRAMES[sl["state"]]) > 1:
+            if not sl["state"]:
+                continue
+            if sl["state"] in ("working", "attention") or ticks["n"] % STILL_EVERY == 0:
                 sl["frame"] += 1
                 show(sl)
         return True
