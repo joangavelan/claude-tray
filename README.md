@@ -7,9 +7,9 @@ for each open session. Click one to jump to the window it runs in.
 
 | Light | Mascot | Meaning |
 |---|---|---|
-| 🔴 red | waves | needs you: a permission prompt, a question, or plan approval |
-| 🟡 amber | walks | working |
-| 🟢 green | stands | finished, waiting for your next message |
+| red | waves | needs you: a permission prompt, a question, or plan approval |
+| amber | walks | working |
+| green | stands | finished, waiting for your next message |
 | hollow ring | faded | no sessions open |
 
 Each open session gets its own mascot, labelled with its project folder. Left-click a mascot to
