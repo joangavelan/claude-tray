@@ -51,7 +51,9 @@ def hook(state):
         path.unlink(missing_ok=True)
         return
 
-    cwd = event.get("cwd") or os.getcwd()
+    # The event's cwd follows the session's shell into subfolders; CLAUDE_PROJECT_DIR stays
+    # at the folder the session was started in, which is what the label should name.
+    cwd = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()
     project = Path(cwd).name
     previous = None
     if path.exists():
