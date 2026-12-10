@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "claude-tray"
-ICON = Path(__file__).resolve().parent / "mascot.svg"
+ICON = Path(__file__).resolve().parent / "notification-icon.svg"
 
 
 def find_claude_pid():
