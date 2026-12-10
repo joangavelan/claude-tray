@@ -237,8 +237,7 @@ def run_tray():
             return True
         last["signature"] = signature
 
-        # A lone session (or none) keeps the plain mascot; labels appear only to tell several apart.
-        shown = [(s["state"], s["label"] if len(sessions) > 1 else "") for s in sessions] or [("none", "")]
+        shown = [(s["state"], s["label"]) for s in sessions] or [("none", "")]
         for i, (state, label) in enumerate(shown):
             sl = slot(i)
             sl["indicator"].set_menu(build_menu(sessions, now))

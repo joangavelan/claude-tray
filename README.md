@@ -10,8 +10,7 @@ for each open session.
 | 🟢 green | stands | finished, waiting for your next message |
 | hollow ring | faded | no sessions open |
 
-With one session open the top bar shows only the mascot and dot. With several, each session
-gets its own mascot, labelled with its project folder. Clicking any of them lists every session
+Each open session gets its own mascot, labelled with its project folder. Clicking any of them lists every session
 with its state and how long it has been in that state. A desktop notification appears only when
 a session needs your input.
 
