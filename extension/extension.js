@@ -13,6 +13,10 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 const STATE_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'claude-tray']);
 const POLL_SECONDS = 1;
 const FRAME_MS = 450;
+// After Zed switches project, give it a moment to settle before sending it a shortcut.
+const ZED_SETTLE_MS = 250;
+// Ctrl+Alt+Shift+J, free in both GNOME's and Zed's default bindings.
+const ZED_FOCUS_KEYS = [Clutter.KEY_Control_L, Clutter.KEY_Alt_L, Clutter.KEY_Shift_L, Clutter.KEY_j];
 
 const COLORS = {attention: '#e5484d', working: '#f5a623', done: '#30a46c', idle: '#8b8d98', none: '#8b8d98'};
 const LABELS = {attention: 'needs you', working: 'working', done: 'finished', idle: 'idle'};
@@ -279,6 +283,10 @@ export default class ClaudeTrayExtension extends Extension {
     disable() {
         GLib.source_remove(this._pollId);
         GLib.source_remove(this._frameId);
+        if (this._settleId)
+            GLib.source_remove(this._settleId);
+        this._settleId = 0;
+        this._keyboard = null;
         this._row.destroy();
         this._row = null;
         this._items = null;
@@ -337,12 +345,38 @@ export default class ClaudeTrayExtension extends Extension {
         // A Zed window can hold several projects (its sidebar). Opening a folder that is
         // already open makes Zed switch to that project instead of opening a new window.
         const cli = zedCli(window);
-        if (cli && session.cwd) {
-            try {
-                Gio.Subprocess.new([cli, session.cwd], Gio.SubprocessFlags.NONE).wait_async(null, null);
-            } catch (e) {
-                console.error(`claude-tray: ${cli} failed: ${e.message}`);
-            }
+        if (!cli || !session.cwd)
+            return;
+        let proc;
+        try {
+            proc = Gio.Subprocess.new([cli, session.cwd], Gio.SubprocessFlags.NONE);
+        } catch (e) {
+            console.error(`claude-tray: ${cli} failed: ${e.message}`);
+            return;
         }
+        proc.wait_async(null, () => {
+            if (this._settleId)
+                GLib.source_remove(this._settleId);
+            this._settleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ZED_SETTLE_MS, () => {
+                this._settleId = 0;
+                this._focusZedPane(window);
+                return GLib.SOURCE_REMOVE;
+            });
+        });
+    }
+
+    // Zed lets no other program focus its terminal, so press a shortcut that the user's Zed
+    // keymap binds to focusing the terminal panel (see README). Sent only while that Zed
+    // window has focus, so the keystroke can't land in another app.
+    _focusZedPane(window) {
+        if (!this._row || global.display.focus_window !== window)
+            return;
+        this._keyboard ??= global.stage.context.get_backend().get_default_seat()
+            .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        const time = GLib.get_monotonic_time();
+        for (const key of ZED_FOCUS_KEYS)
+            this._keyboard.notify_keyval(time, key, Clutter.KeyState.PRESSED);
+        for (const key of [...ZED_FOCUS_KEYS].reverse())
+            this._keyboard.notify_keyval(time, key, Clutter.KeyState.RELEASED);
     }
 }

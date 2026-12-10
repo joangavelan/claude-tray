@@ -18,8 +18,31 @@ state and how long it has been in that state; click a row to jump to that sessio
 notification appears only when a session needs your input.
 
 For a session inside Zed, the click also switches Zed to that session's project, since one Zed
-window can hold several projects in its sidebar. Focusing stops short of the tab or pane running
-Claude: neither Zed nor terminals such as Ptyxis let other programs select one.
+window can hold several projects in its sidebar, and puts the cursor in Zed's terminal panel, so
+you can type straight into Claude. That last step needs two bindings in your Zed keymap
+(`~/.config/zed/keymap.json`):
+
+```jsonc
+{
+  "context": "Workspace",
+  "bindings": {
+    "ctrl-alt-shift-j": "terminal_panel::ToggleFocus",
+  },
+},
+{
+  // When a terminal already has focus, a toggle would move focus away, and an unbound key
+  // would reach Claude's input as a control sequence.
+  "context": "Terminal",
+  "bindings": {
+    "ctrl-alt-shift-j": "terminal::ScrollToBottom",
+  },
+},
+```
+
+The extension presses that shortcut once Zed is focused. It reaches the terminal panel's visible
+tab; if the panel holds several terminals, it doesn't switch between them. Zed and terminals such
+as Ptyxis don't let other programs select a tab directly, and in a terminal app the click stops
+at the window.
 
 ## Requirements
 
