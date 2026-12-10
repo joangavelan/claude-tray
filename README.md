@@ -64,3 +64,7 @@ poses each state cycles through, and the `450` ms timer for animation speed.
 Remove the `claude-tray.py hook` entries from `~/.claude/settings.json`, then delete
 `~/.config/autostart/claude-tray.desktop` and `~/.local/share/claude-tray/`, and choose
 **Quit** from the tray menu.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
