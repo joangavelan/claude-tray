@@ -1,0 +1,7 @@
+{
+  "uuid": "claude-tray@joangavelan.github.io",
+  "name": "Claude Tray",
+  "description": "A pixel mascot with a traffic-light dot in the top bar for each open Claude Code session. Click one to jump to its window.",
+  "shell-version": ["50"],
+  "url": "https://github.com/joangavelan/claude-tray"
+}

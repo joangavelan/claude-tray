@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Links the script into ~/.local/share, registers the Claude Code hooks, enables autostart,
-# and (re)starts the tray. Safe to run again.
+# Links the hook script and the GNOME Shell extension from this repo, registers the Claude Code
+# hooks and enables the extension. Safe to run again.
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")" && pwd)"
@@ -33,17 +33,13 @@ jq --arg h "python3 $script hook" '
 ' "$settings" > "$tmp"
 mv "$tmp" "$settings"
 
-mkdir -p "$HOME/.config/autostart"
-cat > "$HOME/.config/autostart/claude-tray.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Claude Tray
-Comment=Traffic-light indicator for Claude Code sessions
-Exec=python3 $script
-X-GNOME-Autostart-enabled=true
-NoDisplay=true
-EOF
+uuid="claude-tray@joangavelan.github.io"
+extensions="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
+mkdir -p "$extensions"
+ln -sfn "$repo/extension" "$extensions/$uuid"
+# On Wayland the shell only discovers new extensions at login; enabling now records the choice.
+gnome-extensions enable "$uuid" 2>/dev/null || \
+  gsettings set org.gnome.shell enabled-extensions \
+    "$(gsettings get org.gnome.shell enabled-extensions | python3 -c "import ast,sys; l=ast.literal_eval(sys.stdin.read().replace('@as ','')); print([*l, '$uuid'] if '$uuid' not in l else l)")"
 
-pkill -f "python3 .*claude-tray.py$" || true
-setsid -f python3 "$script" >/dev/null 2>&1
-echo "claude-tray installed and running. Restart open Claude sessions to pick up the hooks."
+echo "claude-tray installed. Log out and back in to load the extension, and restart open Claude sessions to pick up the hooks."

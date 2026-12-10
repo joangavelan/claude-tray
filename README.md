@@ -1,7 +1,7 @@
 # claude-tray
 
-A GNOME top-bar indicator for Claude Code sessions: a pixel mascot with a traffic-light dot
-for each open session.
+A GNOME Shell extension for Claude Code: a pixel mascot with a traffic-light dot in the top bar
+for each open session. Click one to jump to the window it runs in.
 
 | Light | Mascot | Meaning |
 |---|---|---|
@@ -10,15 +10,19 @@ for each open session.
 | 🟢 green | stands | finished, waiting for your next message |
 | hollow ring | faded | no sessions open |
 
-Each open session gets its own mascot, labelled with its project folder. Clicking any of them lists every session
-with its state and how long it has been in that state. A desktop notification appears only when
-a session needs your input.
+Each open session gets its own mascot, labelled with its project folder. Left-click a mascot to
+bring its terminal or editor window to the front. Right-click lists every session with its
+state and how long it has been in that state; click a row to jump to that session. A desktop
+notification appears only when a session needs your input.
+
+For a session inside Zed, the click also switches Zed to that session's project, since one Zed
+window can hold several projects in its sidebar. Focusing stops short of the tab or pane running
+Claude: neither Zed nor terminals such as Ptyxis let other programs select one.
 
 ## Requirements
 
-- GNOME with the AppIndicator extension enabled (`ubuntu-appindicators@ubuntu.com` ships with Ubuntu)
-- `python3` with the AyatanaAppIndicator3 GObject bindings (`gir1.2-ayatanaappindicator3-0.1`)
-- `jq`, `notify-send`
+- GNOME Shell 50
+- `python3`, `jq`, `notify-send`
 
 ## Install
 
@@ -26,10 +30,13 @@ a session needs your input.
 ./install.sh
 ```
 
-This links `claude-tray.py` into `~/.local/share/claude-tray/`, so edits in this repo apply
-without reinstalling. It also adds the hooks to `~/.claude/settings.json` (backed up first to
-`settings.json.bak-claude-tray`), registers autostart, and starts the tray. Claude sessions
-that are already open pick up the hooks after a restart.
+This links the hook script into `~/.local/share/claude-tray/` and the extension into
+`~/.local/share/gnome-shell/extensions/`, so edits in this repo apply without reinstalling. It
+also adds the hooks to `~/.claude/settings.json` (backed up first to
+`settings.json.bak-claude-tray`) and enables the extension.
+
+Log out and back in afterwards: on Wayland, GNOME Shell only loads new or changed extension code
+at login. Claude sessions that are already open pick up the hooks after a restart.
 
 ## How it works
 
@@ -46,23 +53,27 @@ that are already open pick up the hooks after a restart.
 Each call writes `~/.cache/claude-tray/<session-id>.json` with the state, project, the `claude`
 process ID and a timestamp.
 
-**The tray reads it.** `claude-tray.py` with no arguments runs an AyatanaAppIndicator per
-session. It rereads the state folder every second, and drops a session once its `claude`
-process has exited, so a closed terminal doesn't leave a mascot behind. Icons are SVGs
-generated at startup into `~/.local/share/claude-tray/icons/`. They are 35×16 because the
-AppIndicator extension draws icons at least 1.5:1 wide at native size instead of squeezing
-them into a square.
+**The extension reads it.** `extension/extension.js` rereads the state folder every second and
+keeps one top-bar button per session, drawing the mascot with Cairo. It drops a session once its
+`claude` process has exited, so a closed terminal doesn't leave a mascot behind.
+
+**Clicking finds the window.** On Wayland only GNOME Shell may raise another app's window, which
+is why this is an extension rather than a tray app. It walks up from the session's `claude`
+process to the window that owns it. When one app owns several windows, as every Zed window
+shares one process, it picks the window whose title names the session's folder.
 
 ## Customise
 
-In `claude-tray.py`: `COLORS` for the dots, `mascot_rects()` for the poses, `FRAMES` for which
-poses each state cycles through, and the `450` ms timer for animation speed.
+In `extension/extension.js`: `COLORS` for the dots, `mascotRects()` for the poses, `FRAMES` for
+which poses each state cycles through, and `FRAME_MS` for animation speed. Changes load at your
+next login.
 
 ## Uninstall
 
-Remove the `claude-tray.py hook` entries from `~/.claude/settings.json`, then delete
-`~/.config/autostart/claude-tray.desktop` and `~/.local/share/claude-tray/`, and choose
-**Quit** from the tray menu.
+Run `gnome-extensions disable claude-tray@joangavelan.github.io`, remove the
+`claude-tray.py hook` entries from `~/.claude/settings.json`, then delete
+`~/.local/share/gnome-shell/extensions/claude-tray@joangavelan.github.io` and
+`~/.local/share/claude-tray/`.
 
 ## License
 
