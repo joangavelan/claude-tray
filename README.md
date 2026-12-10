@@ -3,6 +3,8 @@
 A GNOME Shell extension for Claude Code: a pixel mascot with a traffic-light dot in the top bar
 for each open session. Click one to jump to the window it runs in.
 
+<img src="docs/screenshot.png" width="460" alt="Three Claude Code sessions in the GNOME top bar, each a pixel mascot with an amber, green or red dot and its project name, with the session menu open below">
+
 | Light | Mascot | Meaning |
 |---|---|---|
 | 🔴 red | waves | needs you: a permission prompt, a question, or plan approval |
